@@ -1,18 +1,11 @@
 package uk.co.falconhosting.tunnel.client;
 
-import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,21 +13,15 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import uk.co.falconhosting.tunnel.client.compat.Mc;
+import uk.co.falconhosting.tunnel.client.platform.Platform;
 
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
-// Fabric API 26.1 renamed ClientCommandManager to ClientCommands.
-//? if >=26.1 {
-/*import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
-*///?} else {
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
-//?}
-
-public final class FalconTunnelClient implements ClientModInitializer {
+// The mod's start: the pause menu button, the /tunnel command and game events. The loader's entry point
+// (FabricPlatform or NeoForgePlatform) calls init.
+public final class FalconTunnelClient {
 
 	// Pause menu buttons that Share World replaces. Only one of them is there at a time.
 	private static final Set<String> REPLACEABLE_BUTTONS = Set.of("menu.shareToLan", "menu.playerReporting");
@@ -45,21 +32,23 @@ public final class FalconTunnelClient implements ClientModInitializer {
 	// Set by /tunnel. The chat screen closes after a command runs, so we open Share World on the next tick.
 	private static boolean openShareWorldNextTick;
 
-	@Override
-	public void onInitializeClient() {
-		FabricLoader loader = FabricLoader.getInstance();
-		// Settings in the config folder; tokens in the game folder, which modpack exports leave out.
-		Settings.init(loader.getConfigDir().resolve("falcon-tunnel.json"), loader.getGameDir().resolve("falcon-tunnel").resolve("credentials.json"));
+	private FalconTunnelClient() {
+	}
 
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof PauseScreen && client.hasSingleplayerServer()) {
-				addShareWorldButton(screen);
+	public static void init() {
+		Platform platform = Platform.get();
+		// Settings in the config folder; tokens in the game folder, which modpack exports leave out.
+		Settings.init(platform.configDir().resolve("falcon-tunnel.json"), platform.gameDir().resolve("falcon-tunnel").resolve("credentials.json"));
+
+		platform.afterScreenInit((screen, widgets) -> {
+			if (screen instanceof PauseScreen && Minecraft.getInstance().hasSingleplayerServer()) {
+				addShareWorldButton(screen, widgets);
 			}
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+		platform.onClientTick(() -> {
 			if (SmokeTest.ENABLED) {
-				SmokeTest.tick(client);
+				SmokeTest.tick(Minecraft.getInstance());
 			}
 			if (openShareWorldNextTick) {
 				openShareWorldNextTick = false;
@@ -67,19 +56,19 @@ public final class FalconTunnelClient implements ClientModInitializer {
 			}
 		});
 
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
+		platform.onServerTick(server -> {
 			if (server instanceof IntegratedServer integrated && server.getTickCount() % 10 == 0) {
 				WorldPlayers.refresh(integrated);
 			}
 		});
 
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+		platform.onServerStopping(server -> {
 			if (server instanceof IntegratedServer) {
 				Sharing.worldClosed();
 			}
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommand(dispatcher));
+		platform.registerClientCommand(TunnelCommand::build);
 	}
 
 	// Opens Share World. While signed out, asks first (once per session) whether to sign in.
@@ -92,13 +81,13 @@ public final class FalconTunnelClient implements ClientModInitializer {
 	 * there as a full-width button (26.3 moved Open to LAN into World Options), inserts a new row above
 	 * the bottom one (Save and Quit) and moves that row down.
 	 */
-	private static void addShareWorldButton(Screen screen) {
-		List<AbstractWidget> buttons = widgets(screen);
+	private static void addShareWorldButton(Screen screen, Platform.ScreenWidgets widgets) {
+		List<AbstractWidget> buttons = widgets.list();
 
-		for (AbstractWidget widget : List.copyOf(buttons)) {
+		for (AbstractWidget widget : buttons) {
 			if (widget.getWidth() >= MIN_FULL_WIDTH && isReplaceable(widget)) {
-				buttons.remove(widget);
-				buttons.add(shareWorldButton(screen, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
+				widgets.remove(widget);
+				widgets.add(shareWorldButton(screen, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
 				return;
 			}
 		}
@@ -118,7 +107,7 @@ public final class FalconTunnelClient implements ClientModInitializer {
 				widget.setY(widget.getY() + rowHeight);
 			}
 		}
-		buttons.add(shareWorldButton(screen, bottom.getX(), y, bottom.getWidth(), bottom.getHeight()));
+		widgets.add(shareWorldButton(screen, bottom.getX(), y, bottom.getWidth(), bottom.getHeight()));
 	}
 
 	private static boolean isReplaceable(AbstractWidget widget) {
@@ -131,61 +120,68 @@ public final class FalconTunnelClient implements ClientModInitializer {
 		return new BlueButton(x, y, width, height, label, button -> openShareWorld(screen));
 	}
 
-	private static List<AbstractWidget> widgets(Screen screen) {
-		//? if >=26.1 {
-		/*return Screens.getWidgets(screen);
-		*///?} else {
-		return Screens.getButtons(screen);
-		//?}
+	// /tunnel, for the command source type S of whichever loader is running.
+	private static final class TunnelCommand<S> {
+		static <S> LiteralArgumentBuilder<S> build() {
+			return new TunnelCommand<S>().tunnel();
+		}
+
+		private LiteralArgumentBuilder<S> tunnel() {
+			SuggestionProvider<S> onlinePlayers = (context, builder) -> {
+				WorldPlayers.online().forEach(builder::suggest);
+				return builder.buildFuture();
+			};
+			SuggestionProvider<S> allowedPlayers = (context, builder) -> {
+				WorldPlayers.allowed().forEach(builder::suggest);
+				return builder.buildFuture();
+			};
+
+			return literal("tunnel")
+					.executes(context -> {
+						openShareWorldNextTick = true;
+						return 1;
+					})
+					.then(literal("start").executes(context -> reply(Sharing::start)))
+					.then(literal("stop").executes(context -> reply(Sharing::stop)))
+					.then(literal("address").executes(context -> reply(FalconTunnelClient::addressMessage)))
+					.then(literal("keep").executes(context -> reply(FalconTunnelClient::keepMessage)))
+					.then(literal("players").executes(context -> reply(FalconTunnelClient::playersMessage)))
+					.then(literal("allow").then(argument("name", StringArgumentType.word())
+							.executes(context -> allow(StringArgumentType.getString(context, "name")))))
+					.then(literal("remove").then(argument("name", StringArgumentType.word())
+							.suggests(allowedPlayers)
+							.executes(context -> {
+								WorldPlayers.remove(StringArgumentType.getString(context, "name")).thenAccept(Chat::say);
+								return 1;
+							})))
+					.then(literal("kick").then(argument("name", StringArgumentType.word())
+							.suggests(onlinePlayers)
+							.executes(context -> {
+								WorldPlayers.kick(StringArgumentType.getString(context, "name")).thenAccept(Chat::say);
+								return 1;
+							})))
+					.then(literal("who")
+							.then(literal("anyone").executes(context -> reply(() -> setWhoCanJoin(false))))
+							.then(literal("allowed").executes(context -> reply(() -> setWhoCanJoin(true)))));
+		}
+
+		private LiteralArgumentBuilder<S> literal(String name) {
+			return LiteralArgumentBuilder.literal(name);
+		}
+
+		private <T> RequiredArgumentBuilder<S, T> argument(String name, ArgumentType<T> type) {
+			return RequiredArgumentBuilder.argument(name, type);
+		}
 	}
 
-	private static void registerCommand(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-		SuggestionProvider<FabricClientCommandSource> onlinePlayers = (context, builder) -> {
-			WorldPlayers.online().forEach(builder::suggest);
-			return builder.buildFuture();
-		};
-		SuggestionProvider<FabricClientCommandSource> allowedPlayers = (context, builder) -> {
-			WorldPlayers.allowed().forEach(builder::suggest);
-			return builder.buildFuture();
-		};
-
-		dispatcher.register(literal("tunnel")
-				.executes(context -> {
-					openShareWorldNextTick = true;
-					return 1;
-				})
-				.then(literal("start").executes(context -> reply(context, Sharing::start)))
-				.then(literal("stop").executes(context -> reply(context, Sharing::stop)))
-				.then(literal("address").executes(context -> reply(context, FalconTunnelClient::addressMessage)))
-				.then(literal("keep").executes(context -> reply(context, FalconTunnelClient::keepMessage)))
-				.then(literal("players").executes(context -> reply(context, FalconTunnelClient::playersMessage)))
-				.then(literal("allow").then(argument("name", StringArgumentType.word())
-						.executes(FalconTunnelClient::allowCommand)))
-				.then(literal("remove").then(argument("name", StringArgumentType.word())
-						.suggests(allowedPlayers)
-						.executes(context -> {
-							WorldPlayers.remove(StringArgumentType.getString(context, "name")).thenAccept(Chat::say);
-							return 1;
-						})))
-				.then(literal("kick").then(argument("name", StringArgumentType.word())
-						.suggests(onlinePlayers)
-						.executes(context -> {
-							WorldPlayers.kick(StringArgumentType.getString(context, "name")).thenAccept(Chat::say);
-							return 1;
-						})))
-				.then(literal("who")
-						.then(literal("anyone").executes(context -> reply(context, () -> setWhoCanJoin(false))))
-						.then(literal("allowed").executes(context -> reply(context, () -> setWhoCanJoin(true))))));
-	}
-
-	private static int reply(CommandContext<FabricClientCommandSource> context, Supplier<Component> action) {
-		context.getSource().sendFeedback(Chat.withPrefix(action.get()));
+	// Commands run on the client thread, so their replies go straight into chat.
+	private static int reply(Supplier<Component> action) {
+		Mc.chat(Chat.withPrefix(action.get()));
 		return 1;
 	}
 
-	private static int allowCommand(CommandContext<FabricClientCommandSource> context) {
-		String name = StringArgumentType.getString(context, "name");
-		context.getSource().sendFeedback(Chat.withPrefix(Component.translatable("falcon_tunnel.players.looking_up", name)));
+	private static int allow(String name) {
+		Mc.chat(Chat.withPrefix(Component.translatable("falcon_tunnel.players.looking_up", name)));
 		WorldPlayers.allow(name).thenAccept(Chat::say);
 		return 1;
 	}

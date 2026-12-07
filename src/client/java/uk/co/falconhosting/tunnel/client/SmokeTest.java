@@ -1,24 +1,35 @@
 package uk.co.falconhosting.tunnel.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.co.falconhosting.tunnel.client.compat.Mc;
 
-//? if <1.21.4 {
-/*import net.minecraft.client.Screenshot;
-*///?}
+//? if >=1.21.9 {
+import net.minecraft.client.input.KeyEvent;
+//?}
 
 /**
- * A development-only screen check for versions older than Fabric's in-game test framework (1.20.1 and
- * 1.21.1). Run with {@code ./gradlew :<version>:runClient -Psmoke}, which sets
+ * A development-only screen check, for NeoForge and for Fabric versions older than Fabric's in-game test
+ * framework (1.21.4). Run with {@code ./gradlew :<version>:runClient -Psmoke}, which sets
  * {@code -Dfalcon_tunnel.smokeTest=true}. Once the title screen is up, it opens each of the mod's
- * screens in turn, takes a screenshot of each, then quits the game.
+ * screens in turn, takes a screenshot of each, then quits the game. The screenshots are in the run
+ * folder's screenshots folder.
+ *
+ * <p>With {@code -PsmokeWorld} as well, it then makes a new world, opens the pause menu, checks Share
+ * World is there and clicks it, with a screenshot of each, before quitting.
  */
 final class SmokeTest {
 	static final boolean ENABLED = Boolean.getBoolean("falcon_tunnel.smokeTest");
+	private static final boolean WORLD = Boolean.getBoolean("falcon_tunnel.smokeTest.world");
 
 	private static final Logger LOG = LoggerFactory.getLogger("Falcon Tunnel smoke test");
 	private static final int TICKS_PER_SCREEN = 40;
@@ -27,6 +38,8 @@ final class SmokeTest {
 	// Ticks since the title screen appeared, or -1 before then.
 	private static int tick = -1;
 	private static Screen titleScreen;
+	// Ticks since the new world was open and playable, or -1 before then.
+	private static int worldTick = -1;
 
 	private SmokeTest() {
 	}
@@ -56,13 +69,88 @@ final class SmokeTest {
 		} else if (tick == TICKS_PER_SCREEN * 3) {
 			String last = Mc.screen() == null ? "none" : Mc.screen().getClass().getSimpleName();
 			LOG.info("[smoke] all screens opened and drawn: {}", last);
+			if (WORLD) {
+				openNewWorld(mc);
+			} else {
+				mc.stop();
+			}
+		} else if (WORLD && tick > TICKS_PER_SCREEN * 3) {
+			tickInWorld(mc);
+		}
+	}
+
+	private static void openNewWorld(Minecraft mc) {
+		//? if >=1.21.9 {
+		CreateWorldScreen.openFresh(mc, () -> Mc.setScreen(titleScreen));
+		//?} else {
+		/*CreateWorldScreen.openFresh(mc, titleScreen);
+		*///?}
+	}
+
+	private static void tickInWorld(Minecraft mc) {
+		Screen screen = Mc.screen();
+		if (worldTick < 0) {
+			if (tick == TICKS_PER_SCREEN * 4 && screen instanceof CreateWorldScreen) {
+				LOG.info("[smoke] creating a world");
+				press(button(screen, "selectWorld.create"));
+			}
+			// The pause menu opens by itself if the window isn't focused.
+			if (mc.hasSingleplayerServer() && (screen == null || screen instanceof PauseScreen)) {
+				worldTick = 0;
+				LOG.info("[smoke] in the world");
+			}
+			return;
+		}
+
+		worldTick++;
+		if (worldTick == TICKS_PER_SCREEN) {
+			if (!(screen instanceof PauseScreen)) {
+				mc.pauseGame(false);
+			}
+		} else if (worldTick == TICKS_PER_SCREEN * 2 - SCREENSHOT_BEFORE_END) {
+			screenshot(mc, "smoke-4-pause-menu");
+		} else if (worldTick == TICKS_PER_SCREEN * 2) {
+			Button shareWorld = screen == null ? null : button(screen, "falcon_tunnel.button.share_world");
+			LOG.info("[smoke] Share World in the pause menu: {}", shareWorld != null ? "yes" : "MISSING");
+			press(shareWorld);
+		} else if (worldTick == TICKS_PER_SCREEN * 3 - SCREENSHOT_BEFORE_END) {
+			screenshot(mc, "smoke-5-share-world-from-pause-menu");
+		} else if (worldTick == TICKS_PER_SCREEN * 3) {
+			LOG.info("[smoke] Share World opened: {}", screen == null ? "none" : screen.getClass().getSimpleName());
 			mc.stop();
 		}
 	}
 
-	// Saves a screenshot to the game's screenshots folder. Only needed on the versions this runs on.
+	// Returns the screen's button with this translation key, or null.
+	private static Button button(Screen screen, String key) {
+		for (GuiEventListener child : screen.children()) {
+			if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents text
+					&& text.getKey().equals(key)) {
+				return button;
+			}
+		}
+		return null;
+	}
+
+	private static void press(Button button) {
+		if (button == null) return;
+		//? if >=1.21.9 {
+		// As if Enter were pressed on it.
+		button.onPress(new KeyEvent(257, 0, 0));
+		//?} else {
+		/*button.onPress();
+		*///?}
+	}
+
+	// Saves a screenshot to the game's screenshots folder.
 	private static void screenshot(Minecraft mc, String name) {
-		//? if <1.21.4 {
+		//? if >=26.2 {
+		/*Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1,
+				message -> LOG.info("[smoke] {}", message.getString()));
+		*///?} else if >=1.21.6 {
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), 1,
+				message -> LOG.info("[smoke] {}", message.getString()));
+		//?} else {
 		/*Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(),
 				message -> LOG.info("[smoke] {}", message.getString()));
 		*///?}
