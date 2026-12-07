@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "falcon_tunnel",
+	"version": "${version}",
+	"name": "Falcon Tunnel",
+	"description": "Share your singleplayer world with a public address from the pause menu. Friends join from anywhere with no mod. Choose who can join, and kick or allow players.",
+	"authors": ["Falcon Hosting"],
+	"contact": {
+		"homepage": "https://falconhosting.co.uk/tunnel",
+		"sources": "https://github.com/falconhosting/tunnel",
+		"issues": "https://github.com/falconhosting/tunnel/issues"
+	},
+	"license": "GPL-3.0-only",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["uk.co.falconhosting.tunnel.client.FalconTunnelClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

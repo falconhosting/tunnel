@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "falcon_tunnel_gametest",
+	"version": "1.0.0",
+	"name": "Falcon Tunnel game tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["uk.co.falconhosting.tunnel.gametest.ShareWorldGameTest"]
+	},
+	"depends": { "falcon_tunnel": "*" }
+}
