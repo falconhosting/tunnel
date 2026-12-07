@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -12,6 +13,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.co.falconhosting.tunnel.client.compat.Mc;
+import uk.co.falconhosting.tunnel.client.platform.Platform;
 
 //? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
@@ -24,8 +26,8 @@ import net.minecraft.client.input.KeyEvent;
  * screens in turn, takes a screenshot of each, then quits the game. The screenshots are in the run
  * folder's screenshots folder.
  *
- * <p>With {@code -PsmokeWorld} as well, it then makes a new world, opens the pause menu, checks Share
- * World is there and clicks it, with a screenshot of each, before quitting.
+ * <p>With {@code -PsmokeWorld} as well, it then makes a new world, runs /tunnel, opens the pause menu,
+ * checks Share World is there and clicks it, with screenshots, before quitting.
  */
 final class SmokeTest {
 	static final boolean ENABLED = Boolean.getBoolean("falcon_tunnel.smokeTest");
@@ -47,10 +49,15 @@ final class SmokeTest {
 	static void tick(Minecraft mc) {
 		if (tick < 0) {
 			// Wait for the title screen, and for the loading overlay to finish fading out over it.
+			// A new game folder asks about accessibility first.
+			if (Mc.screen() instanceof AccessibilityOnboardingScreen && !Mc.loading()) {
+				Mc.setScreen(new TitleScreen());
+			}
 			if (!(Mc.screen() instanceof TitleScreen screen) || Mc.loading()) return;
 			titleScreen = screen;
 			tick = 0;
 			LOG.info("[smoke] title screen reached");
+			Platform.get().installedMods().forEach(mod -> LOG.info("[smoke] installed: {}", mod));
 		}
 
 		tick++;
@@ -103,7 +110,14 @@ final class SmokeTest {
 		}
 
 		worldTick++;
-		if (worldTick == TICKS_PER_SCREEN) {
+		if (worldTick == TICKS_PER_SCREEN / 4) {
+			// As if typed in chat. The loader runs it on the client, and it opens Share World.
+			Mc.setScreen(null);
+			mc.getConnection().sendCommand("tunnel");
+		} else if (worldTick == TICKS_PER_SCREEN / 2) {
+			LOG.info("[smoke] /tunnel opened: {}", screen == null ? "nothing" : screen.getClass().getSimpleName());
+			Mc.setScreen(null);
+		} else if (worldTick == TICKS_PER_SCREEN) {
 			if (!(screen instanceof PauseScreen)) {
 				mc.pauseGame(false);
 			}

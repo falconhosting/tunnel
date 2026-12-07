@@ -16,14 +16,14 @@ sources = "https://github.com/falconhosting/tunnel"
 
 [[dependencies.falcon_tunnel]]
 modId = "neoforge"
-${required}
+type = "required"
 versionRange = "${neoforge}"
 ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.falcon_tunnel]]
 modId = "minecraft"
-${required}
+type = "required"
 versionRange = "${minecraft}"
 ordering = "NONE"
 side = "CLIENT"

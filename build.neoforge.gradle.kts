@@ -17,7 +17,7 @@ val requiredJava: JavaVersion = when {
 
 val neoforgeVersion: String = sc.properties["deps.neoforge"]
 
-// NeoForge 20.5 (Minecraft 1.20.5) renamed META-INF/mods.toml to neoforge.mods.toml and "mandatory" to "type".
+// NeoForge 20.5 (Minecraft 1.20.5) renamed META-INF/mods.toml to neoforge.mods.toml and dropped displayTest.
 val oldModsToml = sc.current.parsed < "1.20.5"
 
 // As in the Fabric builds: the tunnel itself (main) has no Minecraft code in it; the client source set is the Minecraft side.
@@ -75,7 +75,6 @@ tasks {
 			"minecraft" to sc.properties["mod.mc_compat"],
 			// This build's NeoForge or newer, for the same Minecraft version: 21.1.268 needs [21.1,), 26.3.0.119 needs [26.3.0,).
 			"neoforge" to "[${neoforgeVersion.substringBeforeLast('.')},)",
-			"required" to if (oldModsToml) "mandatory = true" else "type = \"required\"",
 			// Before 20.5, a mod was needed on both sides unless it said otherwise. Only the player sharing the world needs this one.
 			"displayTest" to if (oldModsToml) "displayTest = \"IGNORE_ALL_VERSION\"\n" else "",
 		)
