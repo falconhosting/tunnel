@@ -28,10 +28,16 @@ import net.minecraft.client.input.KeyEvent;
  *
  * <p>With {@code -PsmokeWorld} as well, it then makes a new world, runs /tunnel, opens the pause menu,
  * checks Share World is there and clicks it, with screenshots, before quitting.
+ *
+ * <p>With {@code -PsmokeMove=<website>} too, it signs in with a made-up token and moves the world to the
+ * stand-in website at that address with Move to Falcon, then says how it went.
  */
 final class SmokeTest {
 	static final boolean ENABLED = Boolean.getBoolean("falcon_tunnel.smokeTest");
 	private static final boolean WORLD = Boolean.getBoolean("falcon_tunnel.smokeTest.world");
+	private static final boolean MOVE = Boolean.getBoolean("falcon_tunnel.smokeTest.move");
+	// Ticks Move to Falcon gets to finish before the test gives up.
+	private static final int MOVE_TICKS = 20 * 90;
 
 	private static final Logger LOG = LoggerFactory.getLogger("Falcon Tunnel smoke test");
 	private static final int TICKS_PER_SCREEN = 40;
@@ -42,6 +48,8 @@ final class SmokeTest {
 	private static Screen titleScreen;
 	// Ticks since the new world was open and playable, or -1 before then.
 	private static int worldTick = -1;
+	// Ticks since Move World was pressed, or -1 before then.
+	private static int moveTick = -1;
 
 	private SmokeTest() {
 	}
@@ -131,6 +139,42 @@ final class SmokeTest {
 			screenshot(mc, "smoke-5-share-world-from-pause-menu");
 		} else if (worldTick == TICKS_PER_SCREEN * 3) {
 			LOG.info("[smoke] Share World opened: {}", screen == null ? "none" : screen.getClass().getSimpleName());
+			if (!MOVE) {
+				mc.stop();
+				return;
+			}
+			Settings.signIn("smoke-token-0123456789", "Smoke");
+			Mc.setScreen(new ShareScreen(null));
+		} else if (MOVE && worldTick == TICKS_PER_SCREEN * 4) {
+			Button move = screen == null ? null : button(screen, "falcon_tunnel.button.move");
+			LOG.info("[smoke] Move to Falcon in Share World: {}", move != null && move.active ? "yes" : "MISSING");
+			press(move);
+		} else if (MOVE && worldTick == TICKS_PER_SCREEN * 5 - SCREENSHOT_BEFORE_END) {
+			screenshot(mc, "smoke-6-move");
+		} else if (MOVE && worldTick == TICKS_PER_SCREEN * 5) {
+			press(screen == null ? null : button(screen, "falcon_tunnel.move.button.start"));
+			moveTick = 0;
+		} else if (moveTick >= 0) {
+			tickMove(mc, screen);
+		}
+	}
+
+	private static void tickMove(Minecraft mc, Screen screen) {
+		moveTick++;
+		Moving.State state = Moving.view().state();
+		// The game asks before opening the website in the browser; carry on in the game instead.
+		if (!(screen instanceof MoveScreen) && state != Moving.State.STARTING) {
+			Mc.setScreen(new MoveScreen(null));
+		}
+		boolean finished = state == Moving.State.DONE || state == Moving.State.FAILED;
+		if (finished || moveTick >= MOVE_TICKS) {
+			if (moveTick < MOVE_TICKS && moveTick % 10 != 0) return;
+			screenshot(mc, "smoke-7-move-" + state.name().toLowerCase());
+			Moving.View view = Moving.view();
+			LOG.info("[smoke] move: {}{}", state, view.message() == null ? "" : " (" + view.message().getString() + ")");
+			view.notes().forEach(note -> LOG.info("[smoke] move note: {}", note));
+			Settings.signOut();
+			moveTick = -2;
 			mc.stop();
 		}
 	}

@@ -67,6 +67,11 @@ if (providers.gradleProperty("smoke").isPresent) {
 		if (providers.gradleProperty("smokeWorld").isPresent) {
 			vmArg("-Dfalcon_tunnel.smokeTest.world=true")
 		}
+		// `-PsmokeMove=<website>` as well: then moves the world to a stand-in website at that address.
+		providers.gradleProperty("smokeMove").orNull?.let { website ->
+			vmArg("-Dfalcon_tunnel.smokeTest.move=true")
+			vmArg("-Dfalcon_tunnel.website=$website")
+		}
 	}
 }
 

@@ -55,6 +55,11 @@ neoForge {
 			if (providers.gradleProperty("smokeWorld").isPresent) {
 				systemProperty("falcon_tunnel.smokeTest.world", "true")
 			}
+			// `-PsmokeMove=<website>` as well: then moves the world to a stand-in website at that address.
+			providers.gradleProperty("smokeMove").orNull?.let { website ->
+				systemProperty("falcon_tunnel.smokeTest.move", "true")
+				systemProperty("falcon_tunnel.website", website)
+			}
 		}
 	}
 }

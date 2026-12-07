@@ -142,7 +142,7 @@ public final class Moving {
 				LOG.warn("Couldn't read {}: {}", jar, e.toString());
 			}
 		}
-		WorldMoves.Status started = WorldMoves.start(website, token, world, Mc.gameVersion(), InstalledMods.LOADER, mods);
+		WorldMoves.Status started = WorldMoves.start(website, token, world, Mc.gameVersion(), InstalledMods.loader(), mods);
 		moveId = started.id();
 		view = new View(State.CHOOSING, world, null, started.url(), null, 0, 0, 0, true, null, List.of());
 		Minecraft.getInstance().execute(() -> Mc.openLink(started.url()));
