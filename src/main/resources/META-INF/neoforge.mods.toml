@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0-only"
+issueTrackerURL = "https://github.com/falconhosting/tunnel/issues"
+
+[[mods]]
+modId = "falcon_tunnel"
+version = "${version}"
+displayName = "Falcon Tunnel"
+authors = "Falcon Hosting"
+description = "Share your singleplayer world with a public address from the pause menu. Friends join from anywhere with no mod. Choose who can join, and kick or allow players."
+displayURL = "https://falconhosting.co.uk/tunnel"
+${displayTest}
+[modproperties.falcon_tunnel]
+sources = "https://github.com/falconhosting/tunnel"
+
+[[dependencies.falcon_tunnel]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.falcon_tunnel]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "CLIENT"

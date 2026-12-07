@@ -31,6 +31,11 @@ loom {
 	}
 }
 
+// NeoForge's half of the platform layer is only built into the NeoForge jars.
+sourceSets.named("client") {
+	java.exclude("**/client/platform/neoforge/**")
+}
+
 if (hasClientGameTests) {
 	// A real game, driven by src/gametest: ./gradlew :<version>:runClientGameTest
 	fabricApi {
@@ -58,6 +63,10 @@ if (hasClientGameTests) {
 if (providers.gradleProperty("smoke").isPresent) {
 	loom.runs.named("client") {
 		vmArg("-Dfalcon_tunnel.smokeTest=true")
+		// `-PsmokeWorld` as well: then makes a world and checks Share World is in the pause menu.
+		if (providers.gradleProperty("smokeWorld").isPresent) {
+			vmArg("-Dfalcon_tunnel.smokeTest.world=true")
+		}
 	}
 }
 
@@ -91,6 +100,7 @@ tasks {
 		)
 		inputs.properties(props)
 		filesMatching("fabric.mod.json") { expand(props) }
+		exclude("META-INF/neoforge.mods.toml")
 	}
 
 	test {
