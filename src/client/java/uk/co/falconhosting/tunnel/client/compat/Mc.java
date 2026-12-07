@@ -5,12 +5,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 
 import java.net.URI;
@@ -133,5 +135,26 @@ public final class Mc {
 		//?} else {
 		/*return CycleButton.<T>builder(label).withInitialValue(initial);
 		*///?}
+	}
+
+	// The Minecraft version the game is, e.g. 1.21.11.
+	public static String gameVersion() {
+		//? if >=1.21.6 {
+		return SharedConstants.getCurrentVersion().name();
+		//?} else {
+		/*return SharedConstants.getCurrentVersion().getName();
+		*///?}
+	}
+
+	// Saves the world to disk now, as the game does when you quit. Run on the server thread.
+	public static void saveNow(MinecraftServer server) {
+		server.saveEverything(true, true, true);
+	}
+
+	// Stops or starts the world saving by itself, like /save-off and /save-on. Run on the server thread.
+	public static void setAutosave(MinecraftServer server, boolean on) {
+		for (ServerLevel level : server.getAllLevels()) {
+			level.noSave = !on;
+		}
 	}
 }

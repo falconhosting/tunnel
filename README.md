@@ -37,6 +37,8 @@ Open a world, press Esc and click **Share World**, then **Start Sharing**. Copy 
 
 When you stop sharing or leave the world, anyone who tries the address sees that you're offline. Sign in with a Falcon account to keep the same address every time and see your worlds on the website.
 
+**Move to Falcon...** puts the world on a [Falcon Hosting](https://falconhosting.co.uk/minecraft) server, so friends can play while you're offline. Pick a server or start a free trial in your browser, and keep the game open while the world sends. Mods from Modrinth go with it. There's a [guide](https://falconhosting.co.uk/wiki/tutorials/move-your-singleplayer-world-to-a-server).
+
 Everything is a command too:
 
 | Command | Does |

@@ -86,12 +86,21 @@ public final class ShareScreen extends TunnelScreen {
 		addRenderableWidget(cheats);
 		y += ROW;
 
+		// Players and Move to Falcon share a row.
+		int halfWidth = COLUMN_WIDTH / 2 - 2;
 		Button players = Button.builder(Component.translatable("falcon_tunnel.button.players"),
 						button -> Mc.setScreen(new PlayersScreen(this)))
-				.bounds(x, y, COLUMN_WIDTH, BUTTON_HEIGHT)
+				.bounds(x, y, halfWidth, BUTTON_HEIGHT)
 				.build();
 		players.active = Sharing.canShare();
 		addRenderableWidget(players);
+		Button move = Button.builder(Component.translatable("falcon_tunnel.button.move"),
+						button -> Mc.setScreen(new MoveScreen(this)))
+				.bounds(x + COLUMN_WIDTH / 2 + 2, y, halfWidth, BUTTON_HEIGHT)
+				.build();
+		move.active = Sharing.canShare() || Moving.busy();
+		move.setTooltip(Tooltip.create(Component.translatable("falcon_tunnel.button.move.tooltip")));
+		addRenderableWidget(move);
 		y += ROW;
 
 		panelHintY = -1;
