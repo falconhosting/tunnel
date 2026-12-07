@@ -65,7 +65,7 @@ public final class Mc {
 		/*ConfirmLinkScreen.confirmLinkNow(back, URI.create(url), true);
 		*///?} else if >=1.21 {
 		ConfirmLinkScreen.confirmLinkNow(back, url, true);
-		//?} else if >=1.20.2 {
+		//?} else if >=1.20.3 {
 		/*ConfirmLinkScreen.confirmLinkNow(back, url);
 		*///?} else {
 		/*ConfirmLinkScreen.confirmLinkNow(url, back, true);

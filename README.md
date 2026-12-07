@@ -11,6 +11,7 @@ Grab the jar for your Minecraft version from [Releases](https://github.com/falco
 | Minecraft | Jar | Java |
 |---|---|---|
 | 1.20 – 1.20.1 | `+1.20.1` | 17 |
+| 1.20.2 | `+1.20.2` | 17 |
 | 1.20.3 – 1.20.4 | `+1.20.4` | 17 |
 | 1.20.5 – 1.20.6 | `+1.20.6` | 21 |
 | 1.21 – 1.21.1 | `+1.21.1` | 21 |
