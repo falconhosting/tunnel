@@ -1,0 +1,51 @@
+name: Publish to CurseForge
+
+# Run by hand from Actions once a release has been tried and it's good: uploads that GitHub release's jars to CurseForge
+# (scripts/curseforge-upload.mjs). Tick "Dry run" to see what would go up without uploading anything.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, like v0.3.0"
+        required: true
+      changelog:
+        description: "Changelog shown on CurseForge"
+        required: true
+      release_type:
+        description: "Release type"
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      dry_run:
+        description: "Dry run (upload nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      # The script from here, the versions list from the tag, so the jars are matched against the release they came from.
+      - name: Download the release's jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          git checkout "$TAG" -- stonecutter.properties.toml
+          gh release download "$TAG" --pattern '*.jar' --dir jars
+
+      - name: Upload to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CHANGELOG: ${{ inputs.changelog }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/curseforge-upload.mjs --dir jars --changelog "$CHANGELOG" --release-type "$RELEASE_TYPE" $([ "$DRY_RUN" = "true" ] && echo --dry-run)

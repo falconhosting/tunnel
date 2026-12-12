@@ -82,6 +82,12 @@ One codebase builds every version for both loaders with [Stonecutter](https://st
 
 `./gradlew build` runs the unit tests. `TunnelClientTest` also runs against a real relay when `FALCON_RELAY_DIR` points at one, and is skipped otherwise. From 1.21.4, `./gradlew :1.21.11:runClientGameTest` plays the whole thing in a real game on Fabric (`src/gametest`), which needs a relay running on your machine. On any version for either loader, `./gradlew :1.21.1-neoforge:runClient -Psmoke` opens each of the mod's screens, takes a screenshot of each and quits. Add `-PsmokeWorld` to have it then make a world, run `/tunnel` and click Share World in the pause menu too. The screenshots are in the version's `run/screenshots`.
 
+## Releasing
+
+Set `mod.version` in `stonecutter.properties.toml` and push a matching tag (`v0.3.0` for 0.3.0). The Release workflow builds every jar and puts them on a GitHub release.
+
+Once you've tried that release and you're happy with it, run **Publish to CurseForge** from the Actions tab with the tag and a changelog. It uploads the release's jars to CurseForge (`scripts/curseforge-upload.mjs`), each with its Minecraft versions, loader and Java from `stonecutter.properties.toml`, and Fabric API as a dependency on Fabric. Tick **Dry run** to see what would go up first. It needs the `CURSEFORGE_TOKEN` secret, an API token from the CurseForge authors site.
+
 ## Code
 
 | Where | What |
